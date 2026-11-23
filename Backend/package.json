@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "remove-test-users": "node scripts/remove-test-users.js"
   },
   "keywords": [
     "MERN"
@@ -21,9 +22,9 @@
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.3.2",
+    "nodemailer": "^6.9.14",
     "nodemon": "^3.1.0",
     "socket.io": "^4.7.5",
-    "nodemailer": "^6.9.14",
     "zod": "^3.23.8"
   }
 }

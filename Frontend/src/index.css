@@ -43,6 +43,22 @@ body {
 .app-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* phones: excludes the browser's address bar */
+  overflow: hidden;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 /* Left panel */
@@ -52,6 +68,7 @@ body {
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .left-panel h1 {
@@ -122,8 +139,7 @@ body {
 }
 
 .user-list {
-  max-height: calc(84vh - 10vh);
-  overflow-y: auto;
+  padding-bottom: 0.5rem;
 }
 
 .user-list::-webkit-scrollbar,
@@ -180,6 +196,17 @@ body {
   color: var(--text-primary);
 }
 
+.user-item > div:last-child {
+  min-width: 0;
+}
+
+.user-item .name,
+.user-item .email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .user-item .email {
   font-size: 0.85rem;
   color: var(--text-secondary);
@@ -189,6 +216,15 @@ body {
 .right-panel {
   flex: 1;
   background: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.messages-wrap {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
@@ -236,6 +272,29 @@ body {
 
 .chat-header .avatar-wrap {
   position: relative;
+  flex-shrink: 0;
+}
+
+.chat-header > div:last-child {
+  min-width: 0;
+}
+
+.chat-header .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Back to the chat list: phones only */
+.back-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--accent-pink);
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  cursor: pointer;
 }
 
 .chat-header .avatar-wrap img {
@@ -279,7 +338,6 @@ body {
   overflow-y: auto;
   padding: 1rem;
   min-height: 0;
-  max-height: calc(88vh - 8vh);
 }
 
 .message-row {
@@ -298,6 +356,7 @@ body {
 
 .chat-bubble {
   max-width: 70%;
+  overflow-wrap: anywhere;
   padding: 0.75rem 1rem;
   border-radius: 1rem;
   color: #fff;
@@ -562,4 +621,121 @@ body {
   height: 8rem;
   width: 100%;
   margin-top: 1rem;
+}
+
+/* ---------- Phones and small tablets ---------- */
+@media (max-width: 768px) {
+  /* One screen at a time: the chat list, or the open chat */
+  .left-panel {
+    width: 100%;
+    border-right: none;
+  }
+  .right-panel {
+    display: none;
+  }
+  .chat-body.has-chat .left-panel {
+    display: none;
+  }
+  .chat-body.has-chat .right-panel {
+    display: flex;
+  }
+  .back-btn {
+    display: block;
+  }
+
+  /* Logout and theme buttons sit in the top bar instead of a side strip */
+  .logout-strip {
+    position: fixed;
+    top: 0.35rem;
+    right: 5.75rem;
+    z-index: 100;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+  .logout-strip button {
+    padding: 0.3rem;
+    line-height: 0;
+  }
+  .logout-strip svg {
+    width: 24px;
+    height: 24px;
+  }
+  .theme-toggle {
+    top: 0.4rem;
+    right: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  /* Live users: one scrollable row, leaving room for the buttons on the right */
+  .live-users-bar {
+    flex-wrap: nowrap;
+    min-height: 2.75rem;
+    padding: 0.5rem 9rem 0.5rem 0.75rem;
+    gap: 0.5rem;
+  }
+  .live-users-bar .count {
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+  .live-users-bar .live-names {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .live-users-bar .live-names span {
+    white-space: nowrap;
+  }
+
+  .left-panel h1 {
+    padding: 0.75rem 1rem 0.25rem;
+  }
+  .search-form {
+    min-height: 0;
+    padding: 0.5rem 1rem 0.75rem;
+  }
+  .search-form label {
+    padding: 0.6rem 0.9rem;
+  }
+  .user-item {
+    padding: 0.75rem 1rem;
+  }
+
+  .chat-header {
+    min-height: 0;
+    padding: 0.6rem 0.75rem;
+    gap: 0.6rem;
+  }
+  .chat-header .avatar-wrap img {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .chat-header .title {
+    font-size: 1.05rem;
+  }
+
+  .messages-area {
+    padding: 0.75rem;
+  }
+  .chat-bubble {
+    max-width: 85%;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .type-send {
+    min-height: 0;
+    padding: 0.5rem 0.75rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .type-send input {
+    max-width: none;
+    font-size: 16px; /* 16px stops iPhone from zooming in when typing */
+  }
+
+  .no-chat h1 {
+    font-size: 1.05rem;
+  }
 }

@@ -9,6 +9,7 @@ import Logout from "./home/left1/Logout";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import LiveUsersBar from "./components/LiveUsersBar";
+import useConversation from "./statemanage/useConversation";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -21,6 +22,7 @@ function ThemeToggle() {
 
 function AppRoutes() {
   const [authUser] = useAuth();
+  const { selectedConversation } = useConversation();
 
   return (
     <Routes>
@@ -30,9 +32,10 @@ function AppRoutes() {
           authUser ? (
             <div className="app-layout">
               <Logout />
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <div className="app-main">
                 <LiveUsersBar />
-                <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+                {/* On phones only one panel shows: the list, or the open chat */}
+                <div className={`chat-body ${selectedConversation ? "has-chat" : ""}`}>
                   <Left />
                   <Right />
                 </div>

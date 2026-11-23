@@ -38,7 +38,7 @@ SmartChatApp/
 │   ├── routes/        # /api/user, /api/message
 │   ├── SocketIO/       # Socket server (online users, typing, lastSeen on disconnect)
 │   ├── utils/         # mail (Nodemailer), validation (Zod schemas)
-│   └── .env           # PORT, MONGODB_URI, JWT_TOKEN, EMAIL_USER, EMAIL_PASS
+│   └── .env           # EMAIL_USER, EMAIL_PASS, MONGODB_URI (rest optional)
 ├── Frontend/          # React SPA
 │   └── src/
 │       ├── components/ # Login, Signup (OTP + Zod), LiveUsersBar, Loading
@@ -52,27 +52,44 @@ SmartChatApp/
 
 ## Setup
 
-### Backend
+OTPs are sent **by email only**. You need three settings: the email account that sends OTPs, and a MongoDB connection string.
 
-1. `cd Backend`
-2. `npm install`
-3. Create `.env` with:
-   - `PORT=8871`
-   - `MONGODB_URI=<your MongoDB connection string>`
-   - `JWT_TOKEN=<secret for JWT>`
-   - `EMAIL_USER=<sender email>`
-   - `EMAIL_PASS=<app password for that email>`
-4. `npm start` (runs on port 8871)
+1. Create `Backend/.env` (copy `Backend/.env.example`):
+   ```
+   EMAIL_USER=you@gmail.com
+   EMAIL_PASS=your-gmail-app-password
+   MONGODB_URI=mongodb+srv://user:pass@cluster0.xxxxx.mongodb.net/smartchat
+   ```
+   For Gmail, `EMAIL_PASS` must be an **App Password** (Google Account → Security → 2-Step Verification → App passwords), not your normal password.
+   For `MONGODB_URI`, create a free cluster on MongoDB Atlas, add a database user, allow your IP under Network Access, and copy the "Connect → Drivers" string.
+2. From the project root:
+   ```
+   npm run setup    # install backend + frontend packages
+   npm run build    # build the frontend
+   npm start        # http://localhost:8871
+   ```
 
-### Frontend
+Defaults (nothing to set):
+- **JWT secret**: generated on first run and kept in `Backend/.data/jwt-secret`. Set `JWT_TOKEN` to override.
+- **Port**: 8871 (`PORT` to change).
+- If `EMAIL_USER` / `EMAIL_PASS` are missing, the server prints each OTP in its console instead of emailing it (local testing only).
 
-1. `cd Frontend`
-2. `npm install`
-3. Ensure API (and Socket) target matches backend. Default: `http://localhost:8871`.  
-   Optionally set `VITE_SOCKET_URL` in `.env` if the backend runs elsewhere.
-4. `npm run dev` (e.g. port 3001)
+### Development (hot reload)
 
-Use **Login** or **Sign up** with your email; OTP will be sent to that address. After verifying OTP, you can chat and see live users and typing status.
+Run `npm run dev:backend` and `npm run dev:frontend` in two terminals, then open http://localhost:3001 (Vite proxies `/api` and the socket to the backend).
+
+### Testing with two users
+
+Use Gmail "plus" addresses: `you+test1@gmail.com` and `you+test2@gmail.com` both deliver to your own inbox but count as separate accounts. Log in as each in a different browser (or one normal + one incognito window).
+
+When done, remove every account whose email contains `+test`, with its messages and chats:
+
+```
+npm run remove-test-users            # shows what would be deleted
+npm run remove-test-users -- --yes   # deletes it
+```
+
+For the live site, use a separate database name in its `MONGODB_URI` (e.g. `/smart-chat-app-live`) so local test data never shows up there.
 
 ---
 

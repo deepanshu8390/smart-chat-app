@@ -1,14 +1,18 @@
+import "./config.js"; // must be first: loads .env and defaults
 import express from "express";
-import dotenv from "dotenv";
-import mongoose from "mongoose";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 
+import { connectDB } from "./db.js";
+import { verifyMailer } from "./utils/mail.js";
 import userRoute from "./routes/user.route.js";
 import messageRoute from "./routes/message.route.js";
 import { app, server } from "./SocketIO/server.js";
 
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // middleware – CORS allow all origins (credentials for cookie auth)
 app.use(
@@ -22,20 +26,26 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-const PORT = process.env.PORT || 3001;
-const URI = process.env.MONGODB_URI;
-
-try {
-    mongoose.connect(URI);
-    console.log("Connected to MongoDB");
-} catch (error) {
-    console.log(error);
-}
-
 //routes
 app.use("/api/user", userRoute);
 app.use("/api/message", messageRoute);
 
-server.listen(PORT, () => {
-    console.log(`Server is Running on port ${PORT}`);
-});
+// Serve the built frontend (npm run build) so the whole app runs on one port.
+const dist = path.join(__dirname, "..", "Frontend", "dist");
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get(/^\/(?!api|socket\.io).*/, (req, res) => res.sendFile(path.join(dist, "index.html")));
+}
+
+const PORT = process.env.PORT;
+
+try {
+  await connectDB();
+  await verifyMailer();
+  server.listen(PORT, () => {
+    console.log(`Server is Running on http://localhost:${PORT}`);
+  });
+} catch (error) {
+  console.error("Startup failed:", error);
+  process.exit(1);
+}

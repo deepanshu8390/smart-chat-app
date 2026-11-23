@@ -27,21 +27,29 @@ export const requestOtp = async (req, res) => {
     } else {
       const user = await User.findOne({ email });
       if (!user) {
-        return res.status(400).json({ error: "No account found with this email" });
+        return res.status(400).json({ error: "No account found with this email. Please Sign up first." });
       }
     }
 
+    // The wait only applies after an OTP was actually emailed: a record exists only for sent OTPs.
     const recent = await Otp.findOne({ email }).sort({ createdAt: -1 });
-    if (recent && (Date.now() - recent.createdAt.getTime()) < MIN_RESEND_SECONDS * 1000) {
+    const waitMs = recent ? MIN_RESEND_SECONDS * 1000 - (Date.now() - recent.createdAt.getTime()) : 0;
+    if (waitMs > 0) {
       return res.status(429).json({
-        error: `Please wait ${MIN_RESEND_SECONDS} seconds before requesting another OTP`,
+        error: `OTP already sent. Please wait ${Math.ceil(waitMs / 1000)} seconds before requesting another.`,
       });
     }
 
     const otp = generateOtp();
+    try {
+      await sendOtpEmail(email, otp);
+    } catch (mailError) {
+      console.log("sendOtpEmail error:", mailError.message);
+      return res.status(502).json({ error: "Could not send OTP email. Please try again." });
+    }
+    // Saved only after the email went out, so a failed send never starts the wait.
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
     await Otp.create({ email, otp, expiresAt });
-    await sendOtpEmail(email, otp);
 
     res.status(200).json({ message: "OTP sent to your email", email });
   } catch (error) {
@@ -80,7 +88,7 @@ export const verifyOtp = async (req, res) => {
         password: crypto.randomBytes(32).toString("hex"),
       });
       await Otp.deleteMany({ email });
-      await sendWelcomeEmail(email, fullname);
+      sendWelcomeEmail(email).catch((e) => console.log("welcome email error:", e.message));
       createTokenAndSaveCookie(newUser._id, res);
       return res.status(201).json({
         message: "Account created successfully",

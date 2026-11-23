@@ -33,7 +33,7 @@ export default function Login() {
       toast.success("OTP sent to your email");
       setStep("otp");
     } catch (err) {
-      toast.error(err.response?.data?.error || "Failed to send OTP");
+      toast.error(err.response?.data?.error || "Can't reach the server. Is the backend running?");
     } finally {
       setLoading(false);
     }

@@ -11,6 +11,10 @@ export default defineConfig({
         target: "http://localhost:8871",
         changeOrigin: true,
       },
+      "/socket.io": {
+        target: "http://localhost:8871",
+        ws: true,
+      },
     },
   },
 });

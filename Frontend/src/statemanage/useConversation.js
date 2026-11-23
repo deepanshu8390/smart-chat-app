@@ -5,6 +5,10 @@ const useConversation = create((set) => ({
   setSelectedConversation: (selectedConversation) =>
     set({ selectedConversation }),
   messages: [],
-  setMessage: (messages) => set({ messages }),
+  // Accepts a new array, or a function (prev => next) for updates that must not use a stale list
+  setMessage: (messages) =>
+    set((state) => ({
+      messages: typeof messages === "function" ? messages(state.messages) : messages,
+    })),
 }));
 export default useConversation;

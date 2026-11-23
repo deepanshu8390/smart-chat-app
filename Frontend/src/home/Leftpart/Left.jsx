@@ -7,7 +7,7 @@ export default function Left() {
     <div className="left-panel">
       <h1>Chats</h1>
       <Search />
-      <div className="users-section" style={{ minHeight: "calc(84vh - 10vh)" }}>
+      <div className="users-section">
         <Users />
       </div>
     </div>

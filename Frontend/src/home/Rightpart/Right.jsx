@@ -30,7 +30,7 @@ export default function Right() {
       ) : (
         <>
           <Chatuser />
-          <div className="messages-area">
+          <div className="messages-wrap">
             <Messages />
           </div>
           <Typesend />

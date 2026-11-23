@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from "react";
 import Message from "./Message";
 import useGetMessage from "../../context/useGetMessage";
+import useGetSocketMessage from "../../context/useGetSocketMessage";
 import Loading from "../../components/Loading";
 
 export default function Messages() {
   const { loading, messages } = useGetMessage();
+  useGetSocketMessage(); // live messages while this chat is open
   const lastMsgRef = useRef();
 
   useEffect(() => {
