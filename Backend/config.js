@@ -1,12 +1,15 @@
 // Loads .env BEFORE anything else reads process.env, and fills in safe defaults
-// so the only settings you must provide are EMAIL_USER and EMAIL_PASS.
-import "dotenv/config";
+// so only the email and database settings are required.
+import dotenv from "dotenv";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Always Backend/.env, whichever folder the server is started from. Variables
+// already set by the host (e.g. Render's dashboard) win over the file.
+dotenv.config({ path: path.join(__dirname, ".env") });
 export const DATA_DIR = path.join(__dirname, ".data");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -21,4 +24,6 @@ if (!process.env.JWT_TOKEN) {
   process.env.JWT_TOKEN = fs.readFileSync(secretFile, "utf8").trim();
 }
 
-export const emailConfigured = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+export const emailConfigured = Boolean(
+  process.env.EMAIL_USER && (process.env.EMAIL_PASS || process.env.BREVO_API_KEY)
+);

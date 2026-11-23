@@ -2,11 +2,14 @@
   "name": "smart-chat-app",
   "private": true,
   "scripts": {
-    "setup": "npm install --prefix Backend && npm install --prefix Frontend",
+    "setup": "npm install --prefix Backend && npm install --include=dev --prefix Frontend",
     "build": "npm run build --prefix Frontend",
     "start": "node Backend/index.js",
     "dev:backend": "npm start --prefix Backend",
     "dev:frontend": "npm run dev --prefix Frontend",
     "remove-test-users": "npm run remove-test-users --prefix Backend --"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -1,30 +1,58 @@
 import nodemailer from "nodemailer";
 import { emailConfigured } from "../config.js";
 
-// OTPs are delivered by email only. Gmail by default (EMAIL_PASS = a Gmail
-// App Password); set EMAIL_SERVICE for another provider nodemailer knows.
-const transporter = emailConfigured
-  ? nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE || "gmail",
-      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-    })
-  : null;
-
+// OTPs are delivered by email only, through one of:
+//   BREVO_API_KEY set → Brevo's HTTPS API (works on Render, whose free plan blocks SMTP)
+//   EMAIL_PASS set    → SMTP, Gmail by default (EMAIL_PASS = a Gmail App Password;
+//                       EMAIL_SERVICE for another provider nodemailer knows)
+// EMAIL_USER is the sender address in both cases.
 const APP_NAME = "Smart Chat App";
 const OTP_MINUTES = 10;
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
+
+const transporter =
+  emailConfigured && !BREVO_API_KEY
+    ? nodemailer.createTransport({
+        service: process.env.EMAIL_SERVICE || "gmail",
+        auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+      })
+    : null;
+
+async function sendWithBrevo({ to, subject, text, html }) {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: APP_NAME, email: process.env.EMAIL_USER },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Brevo ${res.status}: ${(await res.text()).slice(0, 300)}`);
+}
 
 async function send(message) {
-  if (!transporter) {
+  if (!emailConfigured) {
     // Not configured: show the email in the server console so local dev still works.
     console.warn(`\n[email not configured] To: ${message.to}\nSubject: ${message.subject}\n${message.text}\n`);
     return;
   }
+  if (BREVO_API_KEY) return sendWithBrevo(message);
   await transporter.sendMail({ from: `"${APP_NAME}" <${process.env.EMAIL_USER}>`, ...message });
 }
 
 export async function verifyMailer() {
-  if (!transporter) {
-    console.warn("EMAIL_USER / EMAIL_PASS not set: OTPs will be printed here instead of emailed.");
+  if (!emailConfigured) {
+    console.warn("Email not set up (EMAIL_USER + EMAIL_PASS or BREVO_API_KEY): OTPs will be printed here instead of emailed.");
+    return;
+  }
+  if (BREVO_API_KEY) {
+    console.log(`Email ready: Brevo API, sending from ${process.env.EMAIL_USER}`);
     return;
   }
   try {

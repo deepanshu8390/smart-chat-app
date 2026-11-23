@@ -39,13 +39,16 @@ if (fs.existsSync(dist)) {
 
 const PORT = process.env.PORT;
 
+// Open the port first (hosts like Render give up if nothing listens quickly),
+// then connect the database. Mongoose queues queries until the connection is up.
+server.listen(PORT, () => {
+  console.log(`Server is Running on http://localhost:${PORT}`);
+});
+
 try {
   await connectDB();
-  await verifyMailer();
-  server.listen(PORT, () => {
-    console.log(`Server is Running on http://localhost:${PORT}`);
-  });
 } catch (error) {
-  console.error("Startup failed:", error);
+  console.error("Startup failed:", error.message);
   process.exit(1);
 }
+verifyMailer(); // only logs; never blocks startup
