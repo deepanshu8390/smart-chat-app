@@ -1,48 +1,28 @@
 import { z } from "zod";
 
-export const requestOtpSchema = z
-  .object({
-    email: z.string().email("Invalid email"),
-    type: z.enum(["signup", "login"]),
-    fullname: z.string().min(2).optional(),
-  })
-  .refine((data) => data.type !== "signup" || (data.fullname && data.fullname.length >= 2), {
-    message: "Full name is required for signup",
-    path: ["fullname"],
-  });
+const email = z.string().trim().toLowerCase().email("Invalid email");
+export const password = z
+  .string()
+  .min(6, "Password must be at least 6 characters")
+  .max(100, "Password is too long");
+export const fullname = z.string().trim().min(2, "Name must be at least 2 characters").max(50, "Name is too long");
 
-export const verifyOtpSchema = z
-  .object({
-    email: z.string().email("Invalid email"),
-    otp: z.string().length(6, "OTP must be 6 digits"),
-    type: z.enum(["signup", "login"]),
-    fullname: z.string().min(2).optional(),
-  })
-  .refine((data) => data.type !== "signup" || (data.fullname && data.fullname.length >= 2), {
-    message: "Full name is required for signup",
-    path: ["fullname"],
-  });
+export const signupSchema = z.object({ fullname, email, password });
+export const loginSchema = z.object({ email, password: z.string().min(1, "Password is required") });
 
-export const signupBodySchema = z.object({
-  fullname: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email"),
-});
-
-export const loginBodySchema = z.object({
-  email: z.string().email("Invalid email"),
-});
+export const adminCreateUserSchema = z.object({ fullname, email, password });
+export const adminUpdateUserSchema = z
+  .object({ fullname: fullname.optional(), blocked: z.boolean().optional() })
+  .refine((d) => d.fullname !== undefined || d.blocked !== undefined, { message: "Nothing to update" });
+export const adminPasswordSchema = z.object({ password });
 
 export function validateBody(schema) {
   return (req, res, next) => {
-    try {
-      req.body = schema.parse(req.body);
-      next();
-    } catch (err) {
-      if (err instanceof z.ZodError) {
-        const msg = err.errors.map((e) => e.message).join(", ");
-        return res.status(400).json({ error: msg });
-      }
-      next(err);
+    const result = schema.safeParse(req.body ?? {});
+    if (!result.success) {
+      return res.status(400).json({ error: result.error.errors.map((e) => e.message).join(", ") });
     }
+    req.body = result.data;
+    next();
   };
 }

@@ -4,168 +4,84 @@ import { useAuth } from "../context/AuthProvider";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { z } from "zod";
+import PasswordInput from "./PasswordInput";
 
-const signupRequestSchema = z.object({
-  fullname: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email"),
-});
-const signupOtpSchema = z.object({
-  fullname: z.string().min(2),
-  email: z.string().email(),
-  otp: z.string().length(6, "OTP must be 6 digits"),
-});
+const signupSchema = z
+  .object({
+    fullname: z.string().trim().min(2, "Name must be at least 2 characters").max(50, "Name is too long"),
+    email: z.string().trim().email("Invalid email"),
+    password: z.string().min(6, "Password must be at least 6 characters").max(100, "Password is too long"),
+    confirm: z.string(),
+  })
+  .refine((d) => d.password === d.confirm, { message: "Passwords don't match", path: ["confirm"] });
 
 export default function Signup() {
   const [, setAuthUser] = useAuth();
-  const [step, setStep] = useState("form");
-  const [fullname, setFullname] = useState("");
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  const [form, setForm] = useState({ fullname: "", email: "", password: "", confirm: "" });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const onRequestOtp = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     setErrors({});
-    const result = signupRequestSchema.safeParse({ fullname, email });
+    const result = signupSchema.safeParse(form);
     if (!result.success) {
       const err = result.error.errors[0];
       setErrors({ [err.path[0]]: err.message });
       return;
     }
+    const { fullname, email, password } = result.data;
     setLoading(true);
     try {
-      await axios.post("/api/user/request-otp", {
-        email,
-        type: "signup",
-        fullname,
-      }, { withCredentials: true });
-      toast.success("OTP sent to your email");
-      setStep("otp");
+      const res = await axios.post("/api/user/signup", { fullname, email, password }, { withCredentials: true });
+      toast.success("Account created!");
+      localStorage.setItem("ChatApp", JSON.stringify(res.data));
+      setAuthUser(res.data);
     } catch (err) {
-      toast.error(err.response?.data?.error || "Can't reach the server. Is the backend running?");
+      toast.error(err.response?.data?.error || "Can't reach the server. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const onVerifyOtp = async (e) => {
-    e.preventDefault();
-    setErrors({});
-    const result = signupOtpSchema.safeParse({ fullname, email, otp });
-    if (!result.success) {
-      const err = result.error.errors[0];
-      setErrors({ [err.path[0]]: err.message });
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await axios.post("/api/user/verify-otp", {
-        email,
-        otp,
-        type: "signup",
-        fullname,
-      }, { withCredentials: true });
-      const data = res.data;
-      toast.success("Account created! Welcome email sent.");
-      localStorage.setItem("ChatApp", JSON.stringify(data));
-      setAuthUser(data);
-    } catch (err) {
-      toast.error(err.response?.data?.error || "Invalid OTP or expired");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const field = (key, input) => (
+    <div className="auth-field">
+      {input}
+      {errors[key] && <div className="auth-error">{errors[key]}</div>}
+    </div>
+  );
 
   return (
     <div className="auth-screen">
-      <form
-        className="auth-box"
-        onSubmit={step === "form" ? onRequestOtp : onVerifyOtp}
-      >
+      <form className="auth-box" onSubmit={onSubmit} noValidate>
         <h1>Smart Chat App</h1>
-        <h2>{step === "form" ? "Create a new Account" : "Verify OTP"}</h2>
+        <h2>Create a new Account</h2>
 
-        {step === "form" ? (
-          <>
-            <div className="auth-field">
-              <label>
-                <input
-                  type="text"
-                  placeholder="Full name"
-                  value={fullname}
-                  onChange={(e) => setFullname(e.target.value)}
-                />
-              </label>
-              {errors.fullname && (
-                <div className="auth-error">{errors.fullname}</div>
-              )}
-            </div>
-            <div className="auth-field">
-              <label>
-                <input
-                  type="email"
-                  placeholder="Email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              {errors.email && (
-                <div className="auth-error">{errors.email}</div>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="auth-field">
-              <label>
-                <input type="text" value={fullname} readOnly disabled />
-              </label>
-            </div>
-            <div className="auth-field">
-              <label>
-                <input type="email" value={email} readOnly disabled />
-              </label>
-            </div>
-            <div className="auth-field">
-              <label>
-                <input
-                  type="text"
-                  placeholder="Enter 6-digit OTP"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  maxLength={6}
-                />
-              </label>
-              {errors.otp && (
-                <div className="auth-error">{errors.otp}</div>
-              )}
-            </div>
-          </>
+        {field(
+          "fullname",
+          <label>
+            <input type="text" placeholder="Full name" value={form.fullname} onChange={set("fullname")} autoComplete="name" />
+          </label>
+        )}
+        {field(
+          "email",
+          <label>
+            <input type="email" placeholder="Email" value={form.email} onChange={set("email")} autoComplete="email" />
+          </label>
+        )}
+        {field(
+          "password",
+          <PasswordInput value={form.password} onChange={set("password")} placeholder="Password (min 6 characters)" autoComplete="new-password" />
+        )}
+        {field(
+          "confirm",
+          <PasswordInput value={form.confirm} onChange={set("confirm")} placeholder="Confirm password" autoComplete="new-password" />
         )}
 
-        <button
-          type="submit"
-          className="auth-submit"
-          disabled={loading}
-        >
-          {loading
-            ? "Please wait..."
-            : step === "form"
-            ? "Send OTP"
-            : "Verify & Sign up"}
+        <button type="submit" className="auth-submit" disabled={loading}>
+          {loading ? "Please wait..." : "Sign up"}
         </button>
-
-        {step === "otp" && (
-          <button
-            type="button"
-            className="auth-submit"
-            style={{ marginTop: "0.5rem", background: "var(--bg-tertiary)", color: "var(--text-primary)" }}
-            onClick={() => setStep("form")}
-          >
-            Change email
-          </button>
-        )}
 
         <p className="auth-footer">
           Already have an account?{" "}

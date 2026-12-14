@@ -2,16 +2,17 @@ import mongoose from "mongoose";
 
 const userSchema = mongoose.Schema(
   {
-    fullname: { type: String, required: true },
-    email: { type: String, required: true, unique: true },
-    password: { type: String, required: false }, // optional for OTP-only
+    fullname: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: false }, // bcrypt hash
     lastSeen: { type: Date, default: null },
+    lastLoginAt: { type: Date, default: null },
+    blocked: { type: Boolean, default: false },
+    // Bumped on password reset / block / forced logout: every older login token stops working.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
-
-// Index on email for fast lookup (and unique is already an index)
-userSchema.index({ email: 1 });
 
 const User = mongoose.model("User", userSchema);
 export default User;

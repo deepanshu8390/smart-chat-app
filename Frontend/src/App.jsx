@@ -10,6 +10,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import LiveUsersBar from "./components/LiveUsersBar";
 import useConversation from "./statemanage/useConversation";
+import Admin from "./admin/Admin";
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
@@ -51,6 +52,7 @@ function AppRoutes() {
         path="/login"
         element={authUser ? <Navigate to="/" /> : <Login />}
       />
+      <Route path="/admin" element={<Admin />} />
       <Route
         path="/signup"
         element={authUser ? <Navigate to="/" /> : <Signup />}
@@ -62,8 +64,9 @@ function AppRoutes() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppRoutes />
+      {/* Toaster first so it is listening before any page shows a toast on load */}
       <Toaster />
+      <AppRoutes />
     </ThemeProvider>
   );
 }

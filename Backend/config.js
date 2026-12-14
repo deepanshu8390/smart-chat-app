@@ -1,5 +1,5 @@
 // Loads .env BEFORE anything else reads process.env, and fills in safe defaults
-// so only the email and database settings are required.
+// so only MONGODB_URI is required (ADMIN_PASSWORD turns on the /admin screen).
 import dotenv from "dotenv";
 import crypto from "crypto";
 import fs from "fs";
@@ -24,6 +24,3 @@ if (!process.env.JWT_TOKEN) {
   process.env.JWT_TOKEN = fs.readFileSync(secretFile, "utf8").trim();
 }
 
-export const emailConfigured = Boolean(
-  process.env.EMAIL_USER && (process.env.EMAIL_PASS || process.env.BREVO_API_KEY)
-);

@@ -9,7 +9,6 @@ import { connectDB } from "../db.js";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 import Conversation from "../models/conversation.model.js";
-import Otp from "../models/otp.model.js";
 
 const TEST_EMAIL = /\+test/i;
 const confirmed = process.argv.includes("--yes");
@@ -37,7 +36,6 @@ if (users.length === 0) {
   } else {
     await Message.deleteMany(messageFilter);
     await Conversation.deleteMany(convFilter);
-    await Otp.deleteMany({ email: TEST_EMAIL });
     await User.deleteMany({ _id: { $in: ids } });
     console.log("Deleted.");
   }

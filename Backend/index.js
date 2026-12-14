@@ -7,12 +7,15 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 
 import { connectDB } from "./db.js";
-import { verifyMailer } from "./utils/mail.js";
 import userRoute from "./routes/user.route.js";
+import adminRoute from "./routes/admin.route.js";
 import messageRoute from "./routes/message.route.js";
 import { app, server } from "./SocketIO/server.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Behind Render/other proxies: use the real client IP (for wrong-password limits)
+app.set("trust proxy", 1);
 
 // middleware – CORS allow all origins (credentials for cookie auth)
 app.use(
@@ -20,7 +23,7 @@ app.use(
     origin: true,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-admin-key"],
   })
 );
 app.use(express.json());
@@ -29,6 +32,8 @@ app.use(cookieParser());
 //routes
 app.use("/api/user", userRoute);
 app.use("/api/message", messageRoute);
+app.use("/api/admin", adminRoute);
+app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
 // Serve the built frontend (npm run build) so the whole app runs on one port.
 const dist = path.join(__dirname, "..", "Frontend", "dist");
@@ -51,4 +56,3 @@ try {
   console.error("Startup failed:", error.message);
   process.exit(1);
 }
-verifyMailer(); // only logs; never blocks startup

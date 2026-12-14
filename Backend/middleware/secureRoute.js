@@ -1,20 +1,10 @@
-import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import { COOKIE_NAME, userFromToken } from "../jwt/generateToken.js";
 
 const secureRoute = async (req, res, next) => {
   try {
-    const token = req.cookies.jwt;
-    if (!token) {
-      return res.status(401).json({ error: "No token, authorization denied" });
-    }
-    const decoded = jwt.verify(token, process.env.JWT_TOKEN);
-    if (!decoded) {
-      return res.status(401).json({ error: "Invalid Token" });
-    }
-    const user = await User.findById(decoded.userId).select("-password"); // current loggedin user
-    if (!user) {
-      return res.status(401).json({ error: "No user found" });
-    }
+    const { user, error, status } = await userFromToken(req.cookies[COOKIE_NAME], User);
+    if (error) return res.status(status).json({ error });
     req.user = user;
     next();
   } catch (error) {
